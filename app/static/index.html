@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Habit Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f13;
+      --surface: #1a1a24;
+      --surface2: #23232f;
+      --border: #2e2e3e;
+      --accent: #7c6af7;
+      --accent-glow: rgba(124, 106, 247, 0.25);
+      --success: #34d399;
+      --success-glow: rgba(52, 211, 153, 0.2);
+      --text: #e8e8f0;
+      --muted: #8888a8;
+      --danger: #f87171;
+      --radius: 12px;
+      --font: 'Inter', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+    }
+
+    .today-badge {
+      display: inline-block;
+      margin-top: 0.6rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .add-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.75rem;
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .add-form input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.7rem 1rem;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .add-form input::placeholder { color: var(--muted); }
+    .add-form input:focus { border-color: var(--accent); }
+
+    .add-form button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 0.7rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s, box-shadow 0.15s;
+    }
+
+    .add-form button:hover { opacity: 0.88; box-shadow: 0 0 16px var(--accent-glow); }
+
+    #habits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .habit-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .habit-item.done {
+      border-color: var(--success);
+      background: linear-gradient(135deg, rgba(52,211,153,0.06), var(--surface));
+    }
+
+    .check-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      color: transparent;
+      font-size: 1rem;
+    }
+
+    .habit-item.done .check-btn {
+      border-color: var(--success);
+      background: var(--success);
+      color: #0f0f13;
+      box-shadow: 0 0 12px var(--success-glow);
+    }
+
+    .check-btn:hover { border-color: var(--success); }
+
+    .habit-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .habit-name {
+      font-size: 0.97rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .habit-item.done .habit-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .streak-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-top: 0.3rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .streak-badge.active {
+      color: #fbbf24;
+    }
+
+    .streak-badge .flame {
+      font-size: 0.85rem;
+    }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      line-height: 1;
+      opacity: 0.5;
+      transition: opacity 0.15s, color 0.15s;
+    }
+
+    .delete-btn:hover { opacity: 1; color: var(--danger); }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 2rem 1rem;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .empty span { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+
+    .loading {
+      color: var(--muted);
+      text-align: center;
+      padding: 2rem;
+      font-size: 0.9rem;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--danger);
+      color: #fff;
+      padding: 0.6rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0;
+      transition: transform 0.25s, opacity 0.25s;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    #summary {
+      width: 100%;
+      max-width: 540px;
+      text-align: right;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌱 Habit Tracker</h1>
+  <p>Build streaks, one day at a time.</p>
+  <span class="today-badge" id="today-label"></span>
+</header>
+
+<form class="add-form" id="add-form">
+  <input type="text" id="habit-input" placeholder="New habit (e.g. Read 20 minutes)" maxlength="100" autocomplete="off" />
+  <button type="submit">+ Add</button>
+</form>
+
+<div id="summary"></div>
+<div id="habits-list"><div class="loading">Loading…</div></div>
+
+<div id="toast"></div>
+
+<script>
+  const API = '/api/habits';
+  let habits = [];
+
+  const today = new Date();
+  document.getElementById('today-label').textContent = today.toLocaleDateString(undefined, {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  async function apiFetch(url, options = {}) {
+    const res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Request failed' }));
+      throw new Error(err.detail || 'Request failed');
+    }
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function render() {
+    const list = document.getElementById('habits-list');
+    const summary = document.getElementById('summary');
+
+    if (habits.length === 0) {
+      list.innerHTML = `<div class="empty"><span>🌿</span>No habits yet — add one above!</div>`;
+      summary.textContent = '';
+      return;
+    }
+
+    const doneCount = habits.filter(h => h.completed_today).length;
+    summary.textContent = `${doneCount} / ${habits.length} done today`;
+
+    list.innerHTML = habits.map(h => `
+      <div class="habit-item ${h.completed_today ? 'done' : ''}" data-id="${h.id}">
+        <button class="check-btn" onclick="toggleHabit(${h.id})" title="${h.completed_today ? 'Mark undone' : 'Mark done'}">
+          ${h.completed_today ? '✓' : ''}
+        </button>
+        <div class="habit-info">
+          <div class="habit-name">${escHtml(h.name)}</div>
+          <div class="streak-badge ${h.streak > 0 ? 'active' : ''}">
+            <span class="flame">${h.streak > 0 ? '🔥' : '○'}</span>
+            ${h.streak} day streak
+          </div>
+        </div>
+        <button class="delete-btn" onclick="deleteHabit(${h.id})" title="Delete habit">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function loadHabits() {
+    try {
+      habits = await apiFetch(API);
+      render();
+    } catch (e) {
+      showToast(e.message);
+    }
+  }
+
+  document.getElementById('add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('habit-input');
+    const name = input.value.trim();
+    if (!name) return;
+    try {
+      const newHabit = await apiFetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      });
+      habits.push(newHabit);
+      input.value = '';
+      render();
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  async function toggleHabit(id) {
+    try {
+      const updated = await apiFetch(`${API}/${id}/complete`, { method: 'POST' });
+      habits = habits.map(h => h.id === id ? updated : h);
+      render();
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  async function deleteHabit(id) {
+    if (!confirm('Delete this habit and all its history?')) return;
+    try {
+      await apiFetch(`${API}/${id}`, { method: 'DELETE' });
+      habits = habits.filter(h => h.id !== id);
+      render();
+    } catch (err) {
+      showToast(err.message);
+    }
+  }
+
+  loadHabits();
+</script>
+</body>
+</html>
